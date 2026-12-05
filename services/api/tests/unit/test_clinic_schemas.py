@@ -1,7 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
-from app.modules.clinics.schemas import CreateClinicRequest, UpdateClinicRequest
+from app.modules.clinics.schemas import CreateClinicRequest, InviteStaffRequest, UpdateClinicRequest
 
 
 def test_create_clinic_defaults_timezone_to_asia_kolkata() -> None:
@@ -42,3 +42,22 @@ def test_clinic_invalid_indian_mobile_rejected(phone: str) -> None:
 
     with pytest.raises(ValidationError):
         UpdateClinicRequest(public_phone=phone)
+
+
+def test_invite_staff_normalizes_indian_mobile_and_rejects_invalid() -> None:
+    inv = InviteStaffRequest(
+        full_name="Priya Patil",
+        email="priya@clinic.in",
+        phone_e164="9876543210",
+        role="receptionist",
+        permission_bundle="basic",
+    )
+    assert inv.phone_e164 == "+919876543210"
+
+    with pytest.raises(ValidationError):
+        InviteStaffRequest(
+            full_name="Priya Patil",
+            email="priya@clinic.in",
+            phone_e164="1234567890",
+            role="receptionist",
+        )

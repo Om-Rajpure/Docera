@@ -185,8 +185,11 @@ export default function HomePage() {
                 Digital clinic management &amp; patient queues
               </div>
 
-              <h1 className="text-3xl font-extrabold tracking-tight text-[#202020] sm:text-5xl leading-[1.12]">
-                Calm, predictable clinic queues for doctors and patients.
+              <h1 className="font-editorial italic font-bold tracking-[-0.025em] text-[#202020] text-[2.35rem] leading-[1.06] sm:text-[3.3rem] lg:text-[3.85rem] lg:leading-[1.04]">
+                Calm, predictable{" "}
+                <span className="text-[#C65D25]">clinic queues</span>{" "}
+                for doctors &amp;{" "}
+                <span className="text-[#C65D25]">patients.</span>
               </h1>
 
               <p className="text-base leading-relaxed text-[#716A63] sm:text-lg">

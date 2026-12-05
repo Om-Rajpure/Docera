@@ -1,13 +1,11 @@
 import uuid
 
 from fastapi import APIRouter, Depends, Request
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import ClinicAuthContext, get_current_user, require_clinic_permission
 from app.core.responses import ok_response
 from app.db.session import get_db_session
-from app.modules.clinics.models import ClinicInvitation
 from app.modules.clinics.schemas import (
     AcceptInvitationRequest,
     CreateClinicRequest,
@@ -23,9 +21,12 @@ from app.modules.clinics.service import (
     build_clinic_qr_payload,
     create_clinic,
     create_staff_invitation,
+    list_clinic_invitations,
     list_clinic_members,
     list_user_clinics,
     replace_operating_hours,
+    resend_staff_invitation,
+    revoke_staff_invitation,
     set_clinic_status,
     update_clinic,
     update_clinic_membership,
@@ -154,31 +155,8 @@ async def get_invitations(
     ctx: ClinicAuthContext = Depends(require_clinic_permission("clinic.members.read")),
     db: AsyncSession = Depends(get_db_session),
 ) -> dict:
-    rows = (
-        (
-            await db.execute(
-                select(ClinicInvitation)
-                .where(ClinicInvitation.clinic_id == ctx.clinic.id)
-                .order_by(ClinicInvitation.created_at.desc())
-            )
-        )
-        .scalars()
-        .all()
-    )
-    return ok_response(
-        [
-            {
-                "id": str(r.id),
-                "email": r.email,
-                "phone_e164": r.phone_e164,
-                "role": r.role,
-                "status": r.status,
-                "expires_at": r.expires_at.isoformat(),
-                "created_at": r.created_at.isoformat(),
-            }
-            for r in rows
-        ]
-    )
+    items = await list_clinic_invitations(db, ctx.clinic.id)
+    return ok_response(items)
 
 
 @router.post("/clinics/{clinic_id}/invitations", status_code=201)
@@ -191,10 +169,41 @@ async def post_invitation(
         db,
         clinic=ctx.clinic,
         actor=ctx.user,
+        full_name=payload.full_name,
         email=payload.email,
         phone_e164=payload.phone_e164,
         role=payload.role,
         permission_bundle=payload.permission_bundle,
+    )
+    return ok_response(result)
+
+
+@router.post("/clinics/{clinic_id}/invitations/{invitation_id}/resend")
+async def post_resend_invitation(
+    invitation_id: uuid.UUID,
+    ctx: ClinicAuthContext = Depends(require_clinic_permission("clinic.members.invite")),
+    db: AsyncSession = Depends(get_db_session),
+) -> dict:
+    result = await resend_staff_invitation(
+        db,
+        clinic=ctx.clinic,
+        actor=ctx.user,
+        invitation_id=invitation_id,
+    )
+    return ok_response(result)
+
+
+@router.post("/clinics/{clinic_id}/invitations/{invitation_id}/revoke")
+async def post_revoke_invitation(
+    invitation_id: uuid.UUID,
+    ctx: ClinicAuthContext = Depends(require_clinic_permission("clinic.members.revoke")),
+    db: AsyncSession = Depends(get_db_session),
+) -> dict:
+    result = await revoke_staff_invitation(
+        db,
+        clinic=ctx.clinic,
+        actor=ctx.user,
+        invitation_id=invitation_id,
     )
     return ok_response(result)
 

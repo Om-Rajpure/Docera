@@ -18,6 +18,7 @@
   --color-border-strong: #CFC6BC;
 
   --font-sans: var(--font-manrope), "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-serif-editorial: var(--font-playfair), "Playfair Display", Georgia, serif;
   --font-mono: var(--font-jetbrains-mono), "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
@@ -45,6 +46,10 @@
 .font-token {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
+}
+
+.font-editorial {
+  font-family: var(--font-serif-editorial);
 }
 
 @keyframes docera-fade-up {

@@ -2,16 +2,20 @@
 
 import type { UserProfile } from "@docera/shared-types";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useState, type FormEvent } from "react";
 import { Alert } from "@/components/feedback/Alert";
 import { Button } from "@/components/primitives/Button";
 import { DoceraLogo } from "@/components/primitives/DoceraLogo";
 import { Input } from "@/components/primitives/Input";
 import { ApiClientError, apiRequest } from "@/lib/api-client";
 
-export default function LoginPage() {
+function LoginFormContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const nextParam = searchParams.get("next");
+  const safeNext = nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//") ? nextParam : null;
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -26,8 +30,17 @@ export default function LoginPage() {
         method: "POST",
         body: { email, password },
       });
+      if (safeNext) {
+        router.push(safeNext);
+        return;
+      }
       if (res.user.memberships.length === 0) {
         router.push("/app/onboarding");
+        return;
+      }
+      const primaryRole = res.user.memberships[0]?.role;
+      if (primaryRole === "receptionist") {
+        router.push("/app/reception");
       } else {
         router.push("/app/queue");
       }
@@ -100,5 +113,13 @@ export default function LoginPage() {
         </p>
       </div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense>
+      <LoginFormContent />
+    </Suspense>
   );
 }

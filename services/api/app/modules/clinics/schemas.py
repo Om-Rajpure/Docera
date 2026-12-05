@@ -77,15 +77,45 @@ class UpdateOperatingHoursRequest(BaseModel):
     hours: list[OperatingHourItem] = Field(min_length=1, max_length=21)
 
 
+def _normalize_optional_indian_phone_e164(value: str | None) -> str | None:
+    if value is None:
+        return None
+    cleaned = value.strip()
+    if not cleaned:
+        return None
+    if INDIAN_MOBILE_PATTERN.fullmatch(cleaned):
+        return f"+91{cleaned}"
+    if re.fullmatch(r"^\+91[6-9]\d{9}$", cleaned):
+        return cleaned
+    raise ValueError("Mobile number must be a valid 10-digit Indian mobile number starting with 6-9.")
+
+
 class InviteStaffRequest(BaseModel):
+    full_name: str | None = Field(default=None, min_length=2, max_length=120)
     email: EmailStr | None = None
     phone_e164: str | None = Field(default=None, max_length=20)
     role: str = Field(pattern="^(doctor|receptionist|clinic_admin)$")
     permission_bundle: str | None = Field(default="basic", pattern="^(basic|queue_operator)$")
 
+    @field_validator("phone_e164")
+    @classmethod
+    def validate_phone(cls, value: str | None) -> str | None:
+        return _normalize_optional_indian_phone_e164(value)
+
 
 class AcceptInvitationRequest(BaseModel):
     token: str = Field(min_length=16, max_length=200)
+
+
+class ActivateInvitationRequest(BaseModel):
+    full_name: str = Field(min_length=2, max_length=120)
+    password: str = Field(min_length=8, max_length=128)
+    phone_e164: str | None = Field(default=None, max_length=20)
+
+    @field_validator("phone_e164")
+    @classmethod
+    def validate_phone(cls, value: str | None) -> str | None:
+        return _normalize_optional_indian_phone_e164(value)
 
 
 class UpdateMembershipRequest(BaseModel):

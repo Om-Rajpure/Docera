@@ -2,6 +2,8 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent } from "react";
+import { OperatingHoursCard } from "@/components/clinic/OperatingHoursCard";
+import { StaffManagementCard } from "@/components/clinic/StaffManagementCard";
 import { StatusBadge } from "@/components/data-display/StatusBadge";
 import { Alert } from "@/components/feedback/Alert";
 import { Skeleton } from "@/components/feedback/Skeleton";
@@ -10,14 +12,8 @@ import { Button } from "@/components/primitives/Button";
 import { Input } from "@/components/primitives/Input";
 import { useActiveClinic } from "@/hooks/useClinicContext";
 import { ApiClientError, apiRequest } from "@/lib/api-client";
+import type { OperatingHourItem } from "@/lib/operating-hours";
 import { sanitizeIndianMobileInput, validateOptionalIndianMobile } from "@/lib/phone";
-
-interface OperatingHour {
-  weekday: number;
-  opens_at: string | null;
-  closes_at: string | null;
-  is_closed: boolean;
-}
 
 interface ClinicProfile {
   id: string;
@@ -30,10 +26,8 @@ interface ClinicProfile {
   city: string | null;
   timezone: string;
   status: string;
-  operating_hours: OperatingHour[];
+  operating_hours: OperatingHourItem[];
 }
-
-const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
 export default function ClinicProfilePage() {
   const queryClient = useQueryClient();
@@ -51,7 +45,6 @@ export default function ClinicProfilePage() {
   const [addressLine, setAddressLine] = useState("");
   const [city, setCity] = useState("");
   const [instructions, setInstructions] = useState("");
-  const [hours, setHours] = useState<OperatingHour[]>([]);
   const [phoneTouched, setPhoneTouched] = useState(false);
   const [notice, setNotice] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
@@ -64,20 +57,6 @@ export default function ClinicProfilePage() {
     setAddressLine(c.address_line || "");
     setCity(c.city || "");
     setInstructions(c.public_instructions || "");
-    setHours(
-      c.operating_hours.length > 0
-        ? c.operating_hours.map((h) => ({
-            ...h,
-            opens_at: h.opens_at ? h.opens_at.slice(0, 5) : "09:00",
-            closes_at: h.closes_at ? h.closes_at.slice(0, 5) : "18:00",
-          }))
-        : WEEKDAYS.map((_, idx) => ({
-            weekday: idx,
-            opens_at: "09:00",
-            closes_at: "18:00",
-            is_closed: idx === 6,
-          })),
-    );
   }, [clinicQuery.data]);
 
   const canEdit = hasPermission("clinic.profile.update");
@@ -111,27 +90,6 @@ export default function ClinicProfilePage() {
       queryClient.invalidateQueries({ queryKey: ["clinic-profile", clinicId] });
       refetchUser();
     },
-  });
-
-  const saveHours = useMutation({
-    mutationFn: () =>
-      apiRequest(`/clinics/${clinicId}/operating-hours`, {
-        method: "PUT",
-        body: {
-          hours: hours.map((h) => ({
-            weekday: h.weekday,
-            is_closed: h.is_closed,
-            opens_at: h.is_closed ? null : `${h.opens_at}:00`,
-            closes_at: h.is_closed ? null : `${h.closes_at}:00`,
-          })),
-        },
-      }),
-    onSuccess: () => {
-      setNotice({ type: "success", text: "Operating hours updated." });
-      queryClient.invalidateQueries({ queryKey: ["clinic-profile", clinicId] });
-    },
-    onError: (err) =>
-      setNotice({ type: "error", text: err instanceof ApiClientError ? err.message : "Could not save hours." }),
   });
 
   return (
@@ -256,64 +214,23 @@ export default function ClinicProfilePage() {
               )}
             </form>
 
-            <div className="rounded-[14px] border border-[#E8E3DD] bg-white p-6 space-y-4">
-              <h2 className="text-base font-bold text-[#202020]">Operating hours</h2>
-              <div className="space-y-2.5">
-                {hours.map((h, idx) => (
-                  <div
-                    key={h.weekday}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-[#E8E3DD] bg-[#FAF8F5] px-3 py-2 text-sm"
-                  >
-                    <span className="w-24 font-semibold text-[#202020]">{WEEKDAYS[h.weekday]}</span>
-                    <label className="flex items-center gap-1.5 text-xs text-[#716A63]">
-                      <input
-                        type="checkbox"
-                        checked={h.is_closed}
-                        disabled={!hasPermission("clinic.settings.manage")}
-                        onChange={(e) => {
-                          const next = [...hours];
-                          next[idx] = { ...h, is_closed: e.target.checked };
-                          setHours(next);
-                        }}
-                      />
-                      Closed
-                    </label>
-                    {!h.is_closed && (
-                      <div className="flex items-center gap-1.5">
-                        <input
-                          type="time"
-                          value={h.opens_at || "09:00"}
-                          disabled={!hasPermission("clinic.settings.manage")}
-                          onChange={(e) => {
-                            const next = [...hours];
-                            next[idx] = { ...h, opens_at: e.target.value };
-                            setHours(next);
-                          }}
-                          className="rounded-[6px] border border-[#E8E3DD] bg-white px-2 py-1 text-xs"
-                        />
-                        <span>–</span>
-                        <input
-                          type="time"
-                          value={h.closes_at || "18:00"}
-                          disabled={!hasPermission("clinic.settings.manage")}
-                          onChange={(e) => {
-                            const next = [...hours];
-                            next[idx] = { ...h, closes_at: e.target.value };
-                            setHours(next);
-                          }}
-                          className="rounded-[6px] border border-[#E8E3DD] bg-white px-2 py-1 text-xs"
-                        />
-                      </div>
-                    )}
-                  </div>
-                ))}
+            {clinicId && clinicQuery.data && (
+              <div className="space-y-6">
+                <OperatingHoursCard
+                  clinicId={clinicId}
+                  hours={clinicQuery.data.operating_hours}
+                  canEdit={hasPermission("clinic.settings.manage")}
+                />
+                {hasPermission("clinic.members.read") && (
+                  <StaffManagementCard
+                    clinicId={clinicId}
+                    canInvite={hasPermission("clinic.members.invite")}
+                    canUpdateRole={hasPermission("clinic.members.role_update")}
+                    canRevoke={hasPermission("clinic.members.revoke")}
+                  />
+                )}
               </div>
-              {hasPermission("clinic.settings.manage") && (
-                <Button loading={saveHours.isPending} onClick={() => saveHours.mutate()}>
-                  Save operating hours
-                </Button>
-              )}
-            </div>
+            )}
           </div>
         )}
       </div>

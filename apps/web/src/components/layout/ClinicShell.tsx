@@ -89,8 +89,15 @@ export function ClinicShell({ children }: ClinicShellProps) {
     );
   }
 
+  const isReceptionist = activeMembership?.role === "receptionist";
+
   const navItems = [
-    { href: "/app/dashboard", label: "Overview", icon: LayoutDashboard, show: true },
+    {
+      href: isReceptionist ? "/app/reception" : "/app/dashboard",
+      label: isReceptionist ? "Front Desk" : "Overview",
+      icon: LayoutDashboard,
+      show: true,
+    },
     { href: "/app/queue", label: "Live Queue", icon: ListOrdered, show: hasPermission("queue.read") },
     {
       href: "/app/bookings",
@@ -101,7 +108,7 @@ export function ClinicShell({ children }: ClinicShellProps) {
     { href: "/app/qr", label: "QR & Public Link", icon: QrCode, show: hasPermission("clinic.profile.read") },
     { href: "/app/clinic", label: "Clinic Profile", icon: Building2, show: hasPermission("clinic.profile.read") },
     { href: "/app/team", label: "Team", icon: Users, show: hasPermission("clinic.members.read") },
-    { href: "/app/analytics", label: "History & Stats", icon: BarChart3, show: hasPermission("queue.read") },
+    { href: "/app/analytics", label: "History & Stats", icon: BarChart3, show: hasPermission("analytics.read") },
     { href: "/app/settings", label: "Settings", icon: Settings, show: hasPermission("clinic.settings.manage") },
   ].filter((item) => item.show);
 

@@ -1,0 +1,195 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState, type FormEvent } from "react";
+import { StatusBadge } from "@/components/data-display/StatusBadge";
+import { Alert } from "@/components/feedback/Alert";
+import { Skeleton } from "@/components/feedback/Skeleton";
+import { ClinicShell } from "@/components/layout/ClinicShell";
+import { Button } from "@/components/primitives/Button";
+import { Input } from "@/components/primitives/Input";
+import { useActiveClinic } from "@/hooks/useClinicContext";
+import { ApiClientError, apiRequest } from "@/lib/api-client";
+
+interface ClinicSettings {
+  require_booking_approval: boolean;
+  allow_walk_ins: boolean;
+  token_prefix: string;
+  public_tracking_enabled: boolean;
+  auto_start_on_call: boolean;
+}
+
+interface NotificationLog {
+  id: string;
+  channel: string;
+  template_key: string;
+  recipient_reference: string | null;
+  status: string;
+  last_error_code: string | null;
+  created_at: string;
+}
+
+export default function ClinicSettingsPage() {
+  const queryClient = useQueryClient();
+  const { clinicId } = useActiveClinic();
+  const [requireApproval, setRequireApproval] = useState(true);
+  const [allowWalkIns, setAllowWalkIns] = useState(true);
+  const [tokenPrefix, setTokenPrefix] = useState("");
+  const [autoStart, setAutoStart] = useState(false);
+  const [notice, setNotice] = useState<{ type: "success" | "error"; text: string } | null>(null);
+
+  const settingsQuery = useQuery({
+    queryKey: ["clinic-settings", clinicId],
+    enabled: Boolean(clinicId),
+    queryFn: () => apiRequest<ClinicSettings>(`/clinics/${clinicId}/settings`),
+  });
+
+  const notificationsQuery = useQuery({
+    queryKey: ["clinic-notifications", clinicId],
+    enabled: Boolean(clinicId),
+    queryFn: () => apiRequest<NotificationLog[]>(`/clinics/${clinicId}/notifications`),
+  });
+
+  useEffect(() => {
+    if (!settingsQuery.data) return;
+    setRequireApproval(settingsQuery.data.require_booking_approval);
+    setAllowWalkIns(settingsQuery.data.allow_walk_ins);
+    setTokenPrefix(settingsQuery.data.token_prefix || "");
+    setAutoStart(settingsQuery.data.auto_start_on_call);
+  }, [settingsQuery.data]);
+
+  const saveMutation = useMutation({
+    mutationFn: () =>
+      apiRequest(`/clinics/${clinicId}/settings`, {
+        method: "PATCH",
+        body: {
+          require_booking_approval: requireApproval,
+          allow_walk_ins: allowWalkIns,
+          token_prefix: tokenPrefix,
+          auto_start_on_call: autoStart,
+        },
+      }),
+    onSuccess: () => {
+      setNotice({ type: "success", text: "Queue & booking settings updated." });
+      queryClient.invalidateQueries({ queryKey: ["clinic-settings", clinicId] });
+    },
+    onError: (err) =>
+      setNotice({ type: "error", text: err instanceof ApiClientError ? err.message : "Failed to save." }),
+  });
+
+  return (
+    <ClinicShell>
+      <div className="space-y-6">
+        <div>
+          <h1 className="text-2xl font-bold text-[#202020]">Queue & notification settings</h1>
+          <p className="mt-0.5 text-sm text-[#716A63]">
+            Configure how booking approvals, token labels, and notifications behave.
+          </p>
+        </div>
+
+        {notice && <Alert variant={notice.type === "success" ? "success" : "error"}>{notice.text}</Alert>}
+
+        {settingsQuery.isLoading ? (
+          <Skeleton className="h-56 w-full" />
+        ) : (
+          <div className="grid gap-6 lg:grid-cols-2">
+            <form
+              onSubmit={(e: FormEvent) => {
+                e.preventDefault();
+                saveMutation.mutate();
+              }}
+              className="rounded-[14px] border border-[#E8E3DD] bg-white p-6 space-y-4"
+            >
+              <h2 className="text-base font-bold text-[#202020]">Queue preferences</h2>
+
+              <label className="flex items-start gap-2.5 text-sm">
+                <input
+                  type="checkbox"
+                  checked={requireApproval}
+                  onChange={(e) => setRequireApproval(e.target.checked)}
+                  className="mt-1 h-4 w-4 accent-[#C65D25]"
+                />
+                <span>
+                  <strong>Require manual approval for online/QR requests</strong>
+                  <span className="block text-xs text-[#716A63]">
+                    Recommended default: requests wait in Booking Requests until you accept them.
+                  </span>
+                </span>
+              </label>
+
+              <label className="flex items-start gap-2.5 text-sm">
+                <input
+                  type="checkbox"
+                  checked={allowWalkIns}
+                  onChange={(e) => setAllowWalkIns(e.target.checked)}
+                  className="mt-1 h-4 w-4 accent-[#C65D25]"
+                />
+                <span>
+                  <strong>Allow manual walk-in registration</strong>
+                  <span className="block text-xs text-[#716A63]">
+                    Doctors and authorized staff can add walk-ins with or without a phone number.
+                  </span>
+                </span>
+              </label>
+
+              <label className="flex items-start gap-2.5 text-sm">
+                <input
+                  type="checkbox"
+                  checked={autoStart}
+                  onChange={(e) => setAutoStart(e.target.checked)}
+                  className="mt-1 h-4 w-4 accent-[#C65D25]"
+                />
+                <span>
+                  <strong>Move Next Patient straight to In Consultation</strong>
+                  <span className="block text-xs text-[#716A63]">
+                    Skips the intermediate Called step for faster solo-doctor operation.
+                  </span>
+                </span>
+              </label>
+
+              <Input
+                label="Token prefix"
+                optionalLabel="optional"
+                maxLength={10}
+                value={tokenPrefix}
+                onChange={(e) => setTokenPrefix(e.target.value)}
+                placeholder="e.g. A (renders A-001)"
+              />
+
+              <Button type="submit" loading={saveMutation.isPending}>
+                Save settings
+              </Button>
+            </form>
+
+            <div className="rounded-[14px] border border-[#E8E3DD] bg-white p-6 space-y-4">
+              <h2 className="text-base font-bold text-[#202020]">Recent notification deliveries</h2>
+              <p className="text-xs text-[#716A63]">
+                WhatsApp and operational notifications run asynchronously so messaging errors never interrupt your queue.
+              </p>
+              {notificationsQuery.isLoading ? (
+                <Skeleton className="h-32" />
+              ) : (notificationsQuery.data?.length ?? 0) === 0 ? (
+                <p className="py-6 text-center text-sm text-[#716A63]">No notification attempts yet.</p>
+              ) : (
+                <ul className="divide-y divide-[#E8E3DD] text-xs">
+                  {notificationsQuery.data!.slice(0, 10).map((n) => (
+                    <li key={n.id} className="flex items-center justify-between py-2.5 gap-2">
+                      <div>
+                        <p className="font-semibold text-[#202020]">{n.template_key}</p>
+                        <p className="text-[#716A63]">
+                          {n.channel.toUpperCase()} • {n.recipient_reference || "—"}
+                          {n.last_error_code ? ` • ${n.last_error_code}` : ""}
+                        </p>
+                      </div>
+                      <StatusBadge status={n.status === "sent" ? "completed" : n.status === "failed" ? "rejected" : "pending"} label={n.status} />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    </ClinicShell>
+  );
+}

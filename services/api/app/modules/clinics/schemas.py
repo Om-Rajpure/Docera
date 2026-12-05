@@ -1,0 +1,102 @@
+import uuid
+from datetime import datetime, time
+
+from pydantic import BaseModel, EmailStr, Field
+
+
+class OperatingHourItem(BaseModel):
+    weekday: int = Field(ge=0, le=6)
+    opens_at: time | None = None
+    closes_at: time | None = None
+    is_closed: bool = False
+
+
+class CreateClinicRequest(BaseModel):
+    name: str = Field(min_length=2, max_length=160)
+    slug: str | None = Field(default=None, min_length=3, max_length=100, pattern=r"^[a-z0-9-]+$")
+    specialty: str | None = Field(default=None, max_length=120)
+    public_phone: str | None = Field(default=None, max_length=30)
+    public_instructions: str | None = Field(default=None, max_length=1000)
+    address_line: str | None = Field(default=None, max_length=255)
+    locality: str | None = Field(default=None, max_length=120)
+    city: str | None = Field(default=None, max_length=100)
+    state: str | None = Field(default=None, max_length=100)
+    postal_code: str | None = Field(default=None, max_length=20)
+    country_code: str = Field(default="IN", min_length=2, max_length=2)
+    timezone: str = Field(default="Asia/Kolkata", max_length=64)
+    publish_immediately: bool = False
+
+
+class UpdateClinicRequest(BaseModel):
+    name: str | None = Field(default=None, min_length=2, max_length=160)
+    specialty: str | None = Field(default=None, max_length=120)
+    public_phone: str | None = Field(default=None, max_length=30)
+    public_instructions: str | None = Field(default=None, max_length=1000)
+    address_line: str | None = Field(default=None, max_length=255)
+    locality: str | None = Field(default=None, max_length=120)
+    city: str | None = Field(default=None, max_length=100)
+    state: str | None = Field(default=None, max_length=100)
+    postal_code: str | None = Field(default=None, max_length=20)
+    timezone: str | None = Field(default=None, max_length=64)
+
+
+class UpdateClinicSettingsRequest(BaseModel):
+    require_booking_approval: bool | None = None
+    allow_walk_ins: bool | None = None
+    token_prefix: str | None = Field(default=None, max_length=10)
+    public_tracking_enabled: bool | None = None
+    auto_start_on_call: bool | None = None
+    default_language: str | None = Field(default=None, max_length=10)
+
+
+class UpdateOperatingHoursRequest(BaseModel):
+    hours: list[OperatingHourItem] = Field(min_length=1, max_length=21)
+
+
+class InviteStaffRequest(BaseModel):
+    email: EmailStr | None = None
+    phone_e164: str | None = Field(default=None, max_length=20)
+    role: str = Field(pattern="^(doctor|receptionist|clinic_admin)$")
+    permission_bundle: str | None = Field(default="basic", pattern="^(basic|queue_operator)$")
+
+
+class AcceptInvitationRequest(BaseModel):
+    token: str = Field(min_length=16, max_length=200)
+
+
+class UpdateMembershipRequest(BaseModel):
+    role: str | None = Field(default=None, pattern="^(doctor|receptionist|clinic_admin)$")
+    status: str | None = Field(default=None, pattern="^(active|suspended|revoked)$")
+    permission_bundle: str | None = Field(default=None, pattern="^(basic|queue_operator)$")
+
+
+class ClinicSettingsSchema(BaseModel):
+    clinic_id: uuid.UUID
+    booking_mode: str
+    require_booking_approval: bool
+    allow_walk_ins: bool
+    token_prefix: str
+    public_tracking_enabled: bool
+    auto_start_on_call: bool
+    default_language: str
+
+
+class ClinicProfileSchema(BaseModel):
+    id: uuid.UUID
+    name: str
+    slug: str
+    specialty: str | None
+    public_phone: str | None
+    public_instructions: str | None
+    owner_user_id: uuid.UUID
+    address_line: str | None
+    locality: str | None
+    city: str | None
+    state: str | None
+    postal_code: str | None
+    country_code: str
+    timezone: str
+    status: str
+    created_at: datetime
+    settings: ClinicSettingsSchema | None = None
+    operating_hours: list[OperatingHourItem] = []

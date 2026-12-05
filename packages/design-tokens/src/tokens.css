@@ -1,0 +1,63 @@
+:root {
+  /* Brand */
+  --color-brand-primary: #C65D25;
+  --color-brand-hover: #A94B1C;
+  --color-brand-accent: #E9A66B;
+  --color-brand-tint: #FDF3EC;
+
+  /* Surfaces & Backgrounds */
+  --color-bg-default: #FAF8F5;
+  --color-surface-default: #FFFFFF;
+  --color-surface-warm: #F1ECE5;
+  --color-surface-dark: #202020;
+
+  /* Typography & Borders */
+  --color-text-primary: #202020;
+  --color-text-secondary: #716A63;
+  --color-text-inverse: #FFFFFF;
+  --color-border-default: #E8E3DD;
+  --color-border-strong: #CFC6BC;
+
+  /* Semantic Status Tokens (Contrast Verified) */
+  --color-status-success-fg: #166534;
+  --color-status-success-bg: #DCFCE7;
+  --color-status-success-border: #86EFAC;
+
+  --color-status-warning-fg: #9A5B13;
+  --color-status-warning-bg: #FEF3C7;
+  --color-status-warning-border: #FCD34D;
+
+  --color-status-danger-fg: #B91C1C;
+  --color-status-danger-bg: #FEE2E2;
+  --color-status-danger-border: #FCA5A5;
+
+  --color-status-info-fg: #1D4ED8;
+  --color-status-info-bg: #DBEAFE;
+  --color-status-info-border: #93C5FD;
+
+  --color-status-neutral-fg: #44403C;
+  --color-status-neutral-bg: #F1ECE5;
+  --color-status-neutral-border: #E8E3DD;
+
+  /* Fonts */
+  --font-sans: var(--font-manrope), "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: var(--font-jetbrains-mono), "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Spacing */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* Radii */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --radius-pill: 999px;
+}

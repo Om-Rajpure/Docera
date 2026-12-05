@@ -1,0 +1,33 @@
+{
+  "expo": {
+    "name": "Docera",
+    "slug": "docera",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/brand/docera-emblem.png",
+    "scheme": "docera",
+    "userInterfaceStyle": "light",
+    "jsEngine": "hermes",
+    "splash": {
+      "image": "./assets/brand/docera-logo.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#202020"
+    },
+    "android": {
+      "package": "com.os7.docera",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/brand/docera-emblem.png",
+        "backgroundColor": "#202020"
+      }
+    },
+    "ios": {
+      "bundleIdentifier": "com.os7.docera",
+      "supportsTablet": true
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-notifications"
+    ]
+  }
+}

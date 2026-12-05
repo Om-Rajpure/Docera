@@ -10,6 +10,7 @@ import { Button } from "@/components/primitives/Button";
 import { Input } from "@/components/primitives/Input";
 import { useActiveClinic } from "@/hooks/useClinicContext";
 import { ApiClientError, apiRequest } from "@/lib/api-client";
+import { sanitizeIndianMobileInput, validateOptionalIndianMobile } from "@/lib/phone";
 
 interface OperatingHour {
   weekday: number;
@@ -51,6 +52,7 @@ export default function ClinicProfilePage() {
   const [city, setCity] = useState("");
   const [instructions, setInstructions] = useState("");
   const [hours, setHours] = useState<OperatingHour[]>([]);
+  const [phoneTouched, setPhoneTouched] = useState(false);
   const [notice, setNotice] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   useEffect(() => {
@@ -176,6 +178,8 @@ export default function ClinicProfilePage() {
             <form
               onSubmit={(e: FormEvent) => {
                 e.preventDefault();
+                setPhoneTouched(true);
+                if (validateOptionalIndianMobile(publicPhone)) return;
                 saveProfile.mutate();
               }}
               className="rounded-[14px] border border-[#E8E3DD] bg-white p-6 space-y-4"
@@ -210,9 +214,26 @@ export default function ClinicProfilePage() {
               </div>
               <Input
                 label="Public phone"
+                optionalLabel="optional"
+                type="tel"
+                inputMode="numeric"
+                maxLength={10}
                 disabled={!canEdit}
                 value={publicPhone}
-                onChange={(e) => setPublicPhone(e.target.value)}
+                onChange={(e) => setPublicPhone(sanitizeIndianMobileInput(e.target.value))}
+                onBlur={() => setPhoneTouched(true)}
+                placeholder="9876543210"
+                error={
+                  (publicPhone.length > 0 && !/^[6-9]/.test(publicPhone)) || phoneTouched
+                    ? (validateOptionalIndianMobile(publicPhone) ?? undefined)
+                    : undefined
+                }
+                helperText="10-digit Indian mobile number starting with 6–9."
+                labelTrailing={
+                  <span className="font-token text-xs text-[#716A63]">
+                    {publicPhone.length}/10
+                  </span>
+                }
               />
               <div className="flex flex-col gap-1.5">
                 <label htmlFor="pub-inst" className="text-sm font-medium text-[#202020]">

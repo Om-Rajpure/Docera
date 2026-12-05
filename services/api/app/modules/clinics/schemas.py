@@ -1,7 +1,21 @@
+import re
 import uuid
 from datetime import datetime, time
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator
+
+INDIAN_MOBILE_PATTERN = re.compile(r"^[6-9]\d{9}$")
+
+
+def _validate_optional_public_phone(value: str | None) -> str | None:
+    if value is None:
+        return None
+    cleaned = value.strip()
+    if not cleaned:
+        return None
+    if not INDIAN_MOBILE_PATTERN.fullmatch(cleaned):
+        raise ValueError("Public clinic phone must be a valid 10-digit Indian mobile number starting with 6-9.")
+    return cleaned
 
 
 class OperatingHourItem(BaseModel):
@@ -26,6 +40,11 @@ class CreateClinicRequest(BaseModel):
     timezone: str = Field(default="Asia/Kolkata", max_length=64)
     publish_immediately: bool = False
 
+    @field_validator("public_phone")
+    @classmethod
+    def validate_public_phone(cls, value: str | None) -> str | None:
+        return _validate_optional_public_phone(value)
+
 
 class UpdateClinicRequest(BaseModel):
     name: str | None = Field(default=None, min_length=2, max_length=160)
@@ -38,6 +57,11 @@ class UpdateClinicRequest(BaseModel):
     state: str | None = Field(default=None, max_length=100)
     postal_code: str | None = Field(default=None, max_length=20)
     timezone: str | None = Field(default=None, max_length=64)
+
+    @field_validator("public_phone")
+    @classmethod
+    def validate_public_phone(cls, value: str | None) -> str | None:
+        return _validate_optional_public_phone(value)
 
 
 class UpdateClinicSettingsRequest(BaseModel):

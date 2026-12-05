@@ -203,16 +203,16 @@ export function ClinicShell({ children }: ClinicShellProps) {
       </aside>
 
       {/* Main Content */}
-      <div className="flex-1 flex flex-col min-w-0 pb-20 lg:pb-0">
+      <div className="flex-1 flex flex-col min-w-0 pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0">
         {/* Mobile Top Bar */}
-        <header className="no-print flex h-14 items-center justify-between border-b border-[#E8E3DD] bg-white px-4 lg:hidden">
+        <header className="no-print sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-[#E8E3DD] bg-white/95 backdrop-blur-sm px-4 lg:hidden">
           <Link href="/app/queue" className="flex items-center gap-2.5 min-w-0">
             <DoceraLogo variant="emblem" size="sm" />
             <span className="truncate text-sm font-bold text-[#202020]">
               {activeMembership?.clinic_name ?? "Docera"}
             </span>
           </Link>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 shrink-0">
             {activeMembership && <StatusBadge status={activeMembership.clinic_status} />}
             <Button
               variant="tertiary"
@@ -228,30 +228,40 @@ export function ClinicShell({ children }: ClinicShellProps) {
           </div>
         </header>
 
-        <main className="flex-1 mx-auto w-full max-w-[1240px] p-4 sm:p-6">{children}</main>
+        <main className="flex-1 mx-auto w-full max-w-[1240px] px-4 py-4 sm:p-6">{children}</main>
       </div>
 
       {/* Mobile Bottom Navigation */}
       <nav
         aria-label="Mobile clinic navigation"
-        className="no-print fixed bottom-0 left-0 right-0 z-30 flex items-center justify-around border-t border-[#E8E3DD] bg-white px-2 py-1.5 lg:hidden"
+        className="no-print fixed bottom-0 left-0 right-0 z-30 border-t border-[#E8E3DD] bg-white/95 backdrop-blur-sm px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] lg:hidden"
       >
-        {mobileNav.map((item) => {
-          const Icon = item.icon;
-          const active = pathname === item.href;
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-[8px] px-2.5 text-[11px] font-semibold ${
-                active ? "text-[#C65D25]" : "text-[#716A63]"
-              }`}
-            >
-              <Icon className="h-4 w-4" aria-hidden="true" />
-              <span>{item.label.split(" ")[0]}</span>
-            </Link>
-          );
-        })}
+        <div
+          className="mx-auto grid max-w-md gap-1"
+          style={{ gridTemplateColumns: `repeat(${Math.max(mobileNav.length, 1)}, minmax(0, 1fr))` }}
+        >
+          {mobileNav.map((item) => {
+            const Icon = item.icon;
+            const active = pathname === item.href;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active ? "page" : undefined}
+                className={`flex min-h-[46px] flex-col items-center justify-center gap-0.5 rounded-[10px] px-1 py-1 text-[11px] font-semibold transition-colors ${
+                  active
+                    ? "bg-[#FDF3EC] text-[#C65D25]"
+                    : "text-[#716A63] hover:bg-[#FAF8F5] hover:text-[#202020]"
+                }`}
+              >
+                <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+                <span className="max-w-full truncate leading-tight">
+                  {item.label.split(" ")[0]}
+                </span>
+              </Link>
+            );
+          })}
+        </div>
       </nav>
     </div>
   );

@@ -1,16 +1,30 @@
 "use client";
 
-import { forwardRef, useId, type InputHTMLAttributes } from "react";
+import { forwardRef, useId, type InputHTMLAttributes, type ReactNode } from "react";
 
 interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label: string;
   helperText?: string;
   error?: string;
   optionalLabel?: string;
+  labelTrailing?: ReactNode;
 }
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(
-  ({ label, helperText, error, optionalLabel, id, className = "", required, ...props }, ref) => {
+  (
+    {
+      label,
+      helperText,
+      error,
+      optionalLabel,
+      labelTrailing,
+      id,
+      className = "",
+      required,
+      ...props
+    },
+    ref,
+  ) => {
     const generatedId = useId();
     const inputId = id || generatedId;
     const errorId = `${inputId}-error`;
@@ -18,13 +32,16 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
 
     return (
       <div className="flex flex-col gap-1.5">
-        <label htmlFor={inputId} className="text-sm font-medium text-[#202020]">
-          {label}
-          {required && <span className="ml-1 text-[#B91C1C]" aria-hidden="true">*</span>}
-          {optionalLabel && (
-            <span className="ml-1.5 text-xs font-normal text-[#716A63]">({optionalLabel})</span>
-          )}
-        </label>
+        <div className="flex items-center justify-between gap-2">
+          <label htmlFor={inputId} className="text-sm font-medium text-[#202020]">
+            {label}
+            {required && <span className="ml-1 text-[#B91C1C]" aria-hidden="true">*</span>}
+            {optionalLabel && (
+              <span className="ml-1.5 text-xs font-normal text-[#716A63]">({optionalLabel})</span>
+            )}
+          </label>
+          {labelTrailing}
+        </div>
         <input
           ref={ref}
           id={inputId}
